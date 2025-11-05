@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tienda de Juegos - Gabriela Ruiz Martinez</title>
+  <style>
+    body {
+      font-family: system-ui, sans-serif;
+      background-color: #A8C7DA;
+      color: #1a1a1a;
+      padding: 20px;
+      text-align: center;
+    }
+
+    h1 {
+      color: #004C7A;
+    }
+
+    .producto {
+      border: 1px solid #8AB6D6;
+      background: #E8F1F8;
+      border-radius: 8px;
+      padding: 10px;
+      margin: 10px;
+      display: inline-block;
+      width: 220px;
+      vertical-align: top;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .producto img {
+      width: 100%;
+      height: 140px;
+      object-fit: cover;
+      border-radius: 4px;
+    }
+
+    .producto button,
+    .carrito button {
+      background-color: #4C9ED9;
+      border: none;
+      color: white;
+      padding: 8px;
+      margin-top: 5px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    .producto button:hover,
+    .carrito button:hover {
+      background-color: #357fb8;
+    }
+
+    .carrito {
+      margin-top: 30px;
+      padding: 15px;
+      background: #E8F1F8;
+      border-radius: 8px;
+      text-align: left;
+      display: inline-block;
+      border: 1px solid #8AB6D6;
+    }
+
+    .carrito button.vaciar {
+      background-color: #D47B7B;
+      margin-top: 10px;
+    }
+
+    #paypal-button-container, #tarjeta-container {
+      margin-top: 15px;
+    }
+  </style>
+</head>
+<body>
+  <h1>Tienda de juegos - Gabriela Ruiz Martinez</h1>
+
+  <div id="productos"></div>
+
+  <div class="carrito">
+    <h2>🧾 Carrito de Compras</h2>
+    <ul id="lista-carrito"></ul>
+    <p><strong>Total: <span id="total">COP 0.00</span></strong></p>
+    <button class="vaciar" onclick="vaciarCarrito()">🧼 Vaciar Carrito</button>
+    <div id="paypal-button-container"></div>
+    <div id="tarjeta-container"></div>
+  </div>
+
+  <!-- SDK PayPal -->
+  <script src="https://www.paypal.com/sdk/js?client-id=sb&currency=COP&components=buttons,funding-eligibility"></script>
+
+  <script>
+    const productos = [
+      { id: 1, nombre: "Silksong", precio: 5000.00, imagen: "https://nintenduo.com/wp-content/uploads/2025/06/Hollow-Knight-Silksong-destacada-1536x864.webp" },
+      { id: 2, nombre: "Cry of fear", precio: 28000.00, imagen: "https://e.snmc.io/lk/lv/x/de03b2beaad9ab54cdda9cb1b24f8ec7/13183619" },
+      { id: 3, nombre: "Battlefield", precio: 100000.00, imagen: "https://juegosdigitalescolombia.com/files/images/productos/1629731811-battlefield-2042.jpg" },
+      { id: 4, nombre: "Plague tales", precio: 180000.00, imagen: "https://media.vandal.net/i/1280x720/10-2023/19/2023101917112861_4.jpg.webp" },
+      { id: 5, nombre: "Watch Dogs", precio: 60000.00, imagen: "https://img.asmedia.epimg.net/resizer/v2/EM244SCP6NPVJPX6U63OA2WJZQ.jpg?auth=e82ead7a6c4cc8a6f83b8ca0cd00e625e8a9ad3df0ac7bbcc253147b67e225f1&width=644&height=362&smart=true" }
+    ];
+
+    const carrito = [];
+    const contenedorProductos = document.getElementById("productos");
+    const listaCarrito = document.getElementById("lista-carrito");
+    const totalCarrito = document.getElementById("total");
+
+    function formatoCOP(valor) {
+      return new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP' }).format(valor);
+    }
+
+    function mostrarProductos() {
+      productos.forEach(prod => {
+        const div = document.createElement("div");
+        div.className = "producto";
+        div.innerHTML = `
+          <img src="${prod.imagen}" alt="${prod.nombre}">
+          <h3>${prod.nombre}</h3>
+          <p>Precio: ${formatoCOP(prod.precio)}</p>
+          <button onclick="agregarAlCarrito(${prod.id})">Agregar al carrito</button>
+        `;
+        contenedorProductos.appendChild(div);
+      });
+    }
+
+    function agregarAlCarrito(id) {
+      const productoExistente = carrito.find(p => p.id === id);
+      if (productoExistente) {
+        productoExistente.cantidad++;
+      } else {
+        const producto = productos.find(p => p.id === id);
+        carrito.push({ ...producto, cantidad: 1 });
+      }
+      actualizarCarrito();
+    }
+
+    function actualizarCarrito() {
+      listaCarrito.innerHTML = "";
+      let total = 0;
+      let totalItems = 0;
+
+      carrito.forEach(item => {
+        const li = document.createElement("li");
+        li.textContent = `${item.nombre} x${item.cantidad} - ${formatoCOP(item.precio * item.cantidad)}`;
+        listaCarrito.appendChild(li);
+        total += item.precio * item.cantidad;
+        totalItems += item.cantidad;
+      });
+
+      totalCarrito.textContent = formatoCOP(total);
+      actualizarTituloCarrito(totalItems);
+      renderizarPagos(total);
+    }
+
+    function actualizarTituloCarrito(cantidad) {
+      const titulo = document.querySelector(".carrito h2");
+      titulo.textContent = `🧾 Carrito de Compras (${cantidad})`;
+    }
+
+    function vaciarCarrito() {
+      if (confirm("¿Estás seguro de que quieres vaciar el carrito?")) {
+        carrito.length = 0;
+        actualizarCarrito();
+      }
+    }
+
+    function renderizarPagos(total) {
+      const paypalDiv = document.getElementById('paypal-button-container');
+      const tarjetaDiv = document.getElementById('tarjeta-container');
+
+      paypalDiv.innerHTML = '';
+      tarjetaDiv.innerHTML = '';
+
+      if (total > 0) {
+        paypal.Buttons({
+          style: { layout: 'vertical' },
+          createOrder: (data, actions) => {
+            return actions.order.create({
+              purchase_units: [{ amount: { value: total.toFixed(2), currency_code: 'COP' } }]
+            });
+          },
+          onApprove: (data, actions) => {
+            return actions.order.capture().then(detalles => {
+              alert(`Gracias ${detalles.payer.name.given_name}! Tu pago fue aprobado.`);
+              carrito.length = 0;
+              actualizarCarrito();
+            });
+          }
+        }).render('#paypal-button-container');
+
+        tarjetaDiv.innerHTML = `
+          <button style="background:#0070BA;color:white;padding:10px 20px;border:none;border-radius:6px;cursor:pointer">
+            💳 Pagar con Tarjeta
+          </button>
+        `;
+        tarjetaDiv.querySelector('button').onclick = () => {
+          alert("💳 Simulación de pago con tarjeta completada. ¡Gracias por tu compra!");
+          carrito.length = 0;
+          actualizarCarrito();
+        };
+      }
+    }
+
+    mostrarProductos();
+  </script>
+</body>
+</html>
